@@ -92,7 +92,7 @@ defmodule Arion.ControlPlaneTest do
     assert ResourceTypes.discovery_kind?(:mcp_tool)
     refute ResourceTypes.discovery_kind?(:tcp_proxy)
     assert ResourceTypes.api_kind!(:load_assignment) == "ClusterLoadAssignment"
-    assert ResourceTypes.kind_for_api_kind("McpToolkit") == {:ok, :mcp_toolkit}
+    assert ResourceTypes.kind_for_api_kind("McpSkill") == {:ok, :mcp_skill}
 
     for kind <- ResourceTypes.discovery_kinds() do
       assert {:ok, ^kind} = ResourceTypes.kind_for_type_url(ResourceTypes.type_url!(kind))
@@ -140,7 +140,7 @@ defmodule Arion.ControlPlaneTest do
              secret: %{},
              mcp_tool: %{"demo-gateway/gateway/docs.search" => tool_resource},
              mcp_dynamic_server: %{},
-             mcp_toolkit: %{},
+             mcp_skill: %{},
              mcp_openapi_source: %{}
            }
 
@@ -640,19 +640,27 @@ defmodule Arion.ControlPlaneTest do
              McpGateway.open_api_source_resource("demo-gateway", "gateway", open_api_source)
   end
 
-  test "MCP code mode helpers build toolkits and a code mode gateway" do
-    toolkit =
-      McpGateway.toolkit(
+  test "MCP gateway helpers build skills and a code mode gateway" do
+    skill_md = """
+    ---
+    name: billing-dispute
+    description: Resolve a duplicate charge for a customer.
+    ---
+    Look up the customer first, then scan transactions before issuing a refund.
+    """
+
+    skill =
+      McpGateway.skill(
         "billing-dispute",
-        "Resolve a duplicate charge for a customer.",
-        "Look up the customer first, then scan transactions before issuing a refund.",
-        [{"crm", "lookup_customer"}, {"payments", "issue_refund"}]
+        skill_md,
+        tools: [{"crm", "lookup_customer"}, {"payments", "issue_refund"}],
+        files: [{"references/policy.md", "# Refund policy\nVerify duplicate settlement."}]
       )
 
     gateway =
       McpGateway.gateway("code-gateway",
-        mode:
-          McpGateway.code_mode(toolkits: [toolkit], execution_timeout: 20, max_host_calls: 50),
+        skills: [skill],
+        mode: McpGateway.code_mode(execution_timeout: 20, max_host_calls: 50),
         search: McpGateway.tool_search(max_allowable_results: 8)
       )
 
@@ -660,11 +668,14 @@ defmodule Arion.ControlPlaneTest do
     assert {:code_mode, code_mode} = gateway.mode
     assert code_mode.execution_timeout.seconds == 20
     assert code_mode.max_host_calls == 50
-    assert [%{name: "billing-dispute", tools: refs}] = code_mode.toolkits
+
+    assert [%{name: "billing-dispute", tools: refs, files: [%{path: "references/policy.md"}]}] =
+             gateway.skills
+
     assert Enum.map(refs, & &1.namespace) == ["crm", "payments"]
 
-    assert {"code-gateway/gateway/billing-dispute", ^toolkit} =
-             McpGateway.toolkit_resource("code-gateway", "gateway", toolkit)
+    assert {"code-gateway/gateway/billing-dispute", ^skill} =
+             McpGateway.skill_resource("code-gateway", "gateway", skill)
   end
 
   test "TLS and secret helpers build transport sockets and SDS secrets" do

@@ -21,6 +21,7 @@ message McpGateway {
     CodeMode code_mode = 9;
   }
   repeated OpenApiToolSource open_api_tool_sources = 10;
+  repeated Skill skills = 11;
 }
 
 message ServerInfo {
@@ -44,7 +45,9 @@ message CodeMode {
   uint64 max_output_bytes = 4;
   uint64 memory_limit_bytes = 5;
   optional string engine_artifact_path = 6;
-  repeated Toolkit toolkits = 7;
+
+  reserved 7;
+  reserved "toolkits";
 }
 
 message Tool {
@@ -206,18 +209,26 @@ message RemoteEmbeddings {
   optional uint32 max_batch_size = 6;
 }
 
-message Toolkit {
-  // maps to "arion.extensions.filters.http.mcp.mcp_gateway.v3.Toolkit"
+message Skill {
+  // maps to "arion.extensions.filters.http.mcp.mcp_gateway.v3.Skill"
 
   string name = 1;
-  string description = 2;
-  string instructions = 3;
-  repeated ToolkitToolRef tools = 4;
+  data.DataSource skill_md = 2;
+  repeated SkillToolRef tools = 3;
+  repeated SkillFile files = 4;
+  optional ToolRbac rbac = 5;
 }
 
-message ToolkitToolRef {
-  // maps to "arion.extensions.filters.http.mcp.mcp_gateway.v3.ToolkitToolRef"
+message SkillToolRef {
+  // maps to "arion.extensions.filters.http.mcp.mcp_gateway.v3.SkillToolRef"
 
   string namespace = 1;
   string name = 2;
+}
+
+message SkillFile {
+  // maps to "arion.extensions.filters.http.mcp.mcp_gateway.v3.SkillFile"
+
+  string path = 1;
+  data.DataSource content = 2;
 }

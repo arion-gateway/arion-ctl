@@ -44,7 +44,7 @@ defmodule Arion.ControlPlane.Fleet do
     :route,
     :mcp_tool,
     :mcp_dynamic_server,
-    :mcp_toolkit,
+    :mcp_skill,
     :mcp_openapi_source
   ]
 

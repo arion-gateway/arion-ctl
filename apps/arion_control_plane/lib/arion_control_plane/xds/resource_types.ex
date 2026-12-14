@@ -48,10 +48,9 @@ defmodule Arion.ControlPlane.Xds.ResourceTypes do
       {Ext.DynamicMcpServer,
        "type.googleapis.com/arion.extensions.filters.http.mcp.mcp_gateway.v3.DynamicMcpServer",
        "McpDynamicServer"},
-    mcp_toolkit:
-      {Ext.Toolkit,
-       "type.googleapis.com/arion.extensions.filters.http.mcp.mcp_gateway.v3.Toolkit",
-       "McpToolkit"},
+    mcp_skill:
+      {Ext.Skill, "type.googleapis.com/arion.extensions.filters.http.mcp.mcp_gateway.v3.Skill",
+       "McpSkill"},
     mcp_openapi_source:
       {Ext.OpenApiToolSource,
        "type.googleapis.com/arion.extensions.filters.http.mcp.mcp_gateway.v3.OpenApiToolSource",

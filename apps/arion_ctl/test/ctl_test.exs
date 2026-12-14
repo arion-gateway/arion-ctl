@@ -345,26 +345,41 @@ defmodule Arion.CtlTest do
 
     tool_resource = McpGateway.tool_resource("gw", "gateway", tool)
 
-    resources = [cluster: cluster, listener: listener, mcp_tool: tool_resource]
-    assert {:ok, %{resources: 3}} = Arion.Ctl.apply_resources(resources)
+    skill =
+      McpGateway.skill(
+        "docs-workflow",
+        "---\nname: docs-workflow\ndescription: Search workflow\n---\n# Workflow",
+        tools: [McpGateway.skill_tool_ref("docs", "search")]
+      )
+
+    skill_resource = McpGateway.skill_resource("gw", "gateway", skill)
+
+    resources = [
+      cluster: cluster,
+      listener: listener,
+      mcp_tool: tool_resource,
+      mcp_skill: skill_resource
+    ]
+
+    assert {:ok, %{resources: 4}} = Arion.Ctl.apply_resources(resources)
 
     # The fleet holds what the Store published: `{name, payload}` pairs.
     published = fn ->
-      %{cluster: c, listener: l, mcp_tool: t} = Service.resources("arion")
-      {c["backend"], l["http"], t["gw/gateway/docs.search"]}
+      %{cluster: c, listener: l, mcp_tool: t, mcp_skill: s} = Service.resources("arion")
+      {c["backend"], l["http"], t["gw/gateway/docs.search"], s["gw/gateway/docs-workflow"]}
     end
 
     # Durations, wrappers, oneofs, the Any map value and the nested Any all round-trip.
-    expected = {{"backend", cluster}, {"http", listener}, tool_resource}
+    expected = {{"backend", cluster}, {"http", listener}, tool_resource, skill_resource}
     assert published.() == expected
     docs = Arion.Ctl.get()
-    assert Enum.map(docs, & &1["kind"]) == ["Cluster", "Listener", "McpTool"]
+    assert Enum.map(docs, & &1["kind"]) == ["Cluster", "Listener", "McpSkill", "McpTool"]
     assert [%{"spec" => %{"connectTimeout" => "2s", "type" => "STATIC"}} | _] = docs
     assert {:ok, _} = Arion.Ctl.validate(docs)
 
     assert {:ok, %{resources: 0}} = Arion.Ctl.delete_documents(docs)
-    assert {:ok, %{resources: 3}} = Arion.Ctl.apply(docs)
-    assert {:ok, %{resources: 3}} = Arion.Ctl.apply_resources(resources)
+    assert {:ok, %{resources: 4}} = Arion.Ctl.apply(docs)
+    assert {:ok, %{resources: 4}} = Arion.Ctl.apply_resources(resources)
     assert published.() == expected
 
     stop_supervised(Store)

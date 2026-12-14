@@ -66,7 +66,7 @@ or namespace within the payload.
 | `Secret` | `:secret` | Certificate/key or validation context referenced by TLS settings |
 | `McpTool` | `:mcp_tool` | Arion MCP tool resource |
 | `McpDynamicServer` | `:mcp_dynamic_server` | Arion MCP upstream discovery resource |
-| `McpToolkit` | `:mcp_toolkit` | Arion MCP toolkit resource |
+| `McpSkill` | `:mcp_skill` | Arion MCP Agent Skill resource |
 | `McpOpenApiSource` | `:mcp_openapi_source` | Arion MCP OpenAPI tool source |
 
 The final four kinds are recognized by the decoder; see the current
@@ -210,7 +210,7 @@ are gone, and the new ones keep their behavior unless noted.
 | `Cluster.endpoint/2,3` | `Cluster.add_endpoint/2,3` |
 | `Cluster.health_check/2` | `Cluster.add_health_check/2`; appends instead of replacing the list |
 | `Cluster.original_dst/2` | Same name; now honors the common options such as `:connect_timeout` |
-| `McpGateway.put_tool/2`, `put_dynamic_server/2`, `put_open_api_source/2`, `put_toolkit/2` | `add_tool/2`, `add_dynamic_server/2`, `add_open_api_source/2`, `add_toolkit/2`; one item each, lists go to `gateway/2` or `code_mode/1` | 
+| `McpGateway.put_tool/2`, `put_dynamic_server/2`, `put_open_api_source/2` | `add_tool/2`, `add_dynamic_server/2`, `add_open_api_source/2`; one item each, lists go to `gateway/2` |
 
 ## Validation and compatibility
 

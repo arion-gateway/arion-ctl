@@ -81,6 +81,8 @@ defmodule Arion.ControlPlane.Pb.Data.Extensions.McpGateway do
     repeated: true,
     type: Arion.ControlPlane.Pb.Data.Extensions.OpenApiToolSource,
     json_name: "openApiToolSources"
+
+  field :skills, 11, repeated: true, type: Arion.ControlPlane.Pb.Data.Extensions.Skill
 end
 
 defmodule Arion.ControlPlane.Pb.Data.Extensions.ServerInfo do
@@ -123,8 +125,6 @@ defmodule Arion.ControlPlane.Pb.Data.Extensions.CodeMode do
     proto3_optional: true,
     type: :string,
     json_name: "engineArtifactPath"
-
-  field :toolkits, 7, repeated: true, type: Arion.ControlPlane.Pb.Data.Extensions.Toolkit
 end
 
 defmodule Arion.ControlPlane.Pb.Data.Extensions.Tool do
@@ -391,28 +391,41 @@ defmodule Arion.ControlPlane.Pb.Data.Extensions.RemoteEmbeddings do
   field :max_batch_size, 6, proto3_optional: true, type: :uint32, json_name: "maxBatchSize"
 end
 
-defmodule Arion.ControlPlane.Pb.Data.Extensions.Toolkit do
+defmodule Arion.ControlPlane.Pb.Data.Extensions.Skill do
   @moduledoc false
 
   use Protobuf,
-    full_name: "data.extensions.Toolkit",
+    full_name: "data.extensions.Skill",
     protoc_gen_elixir_version: "0.17.0",
     syntax: :proto3
 
   field :name, 1, type: :string
-  field :description, 2, type: :string
-  field :instructions, 3, type: :string
-  field :tools, 4, repeated: true, type: Arion.ControlPlane.Pb.Data.Extensions.ToolkitToolRef
+  field :skill_md, 2, type: Arion.ControlPlane.Pb.Data.DataSource, json_name: "skillMd"
+  field :tools, 3, repeated: true, type: Arion.ControlPlane.Pb.Data.Extensions.SkillToolRef
+  field :files, 4, repeated: true, type: Arion.ControlPlane.Pb.Data.Extensions.SkillFile
+  field :rbac, 5, proto3_optional: true, type: Arion.ControlPlane.Pb.Data.Extensions.ToolRbac
 end
 
-defmodule Arion.ControlPlane.Pb.Data.Extensions.ToolkitToolRef do
+defmodule Arion.ControlPlane.Pb.Data.Extensions.SkillToolRef do
   @moduledoc false
 
   use Protobuf,
-    full_name: "data.extensions.ToolkitToolRef",
+    full_name: "data.extensions.SkillToolRef",
     protoc_gen_elixir_version: "0.17.0",
     syntax: :proto3
 
   field :namespace, 1, type: :string
   field :name, 2, type: :string
+end
+
+defmodule Arion.ControlPlane.Pb.Data.Extensions.SkillFile do
+  @moduledoc false
+
+  use Protobuf,
+    full_name: "data.extensions.SkillFile",
+    protoc_gen_elixir_version: "0.17.0",
+    syntax: :proto3
+
+  field :path, 1, type: :string
+  field :content, 2, type: Arion.ControlPlane.Pb.Data.DataSource
 end

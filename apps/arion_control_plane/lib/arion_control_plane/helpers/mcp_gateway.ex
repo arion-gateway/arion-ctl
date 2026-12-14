@@ -14,8 +14,8 @@
 
 defmodule Arion.ControlPlane.Helpers.McpGateway do
   @moduledoc """
-  The Arion MCP gateway HTTP filter: its inline tools, dynamic servers and
-  OpenAPI sources, the same as TDS resources, and code mode toolkits. `add_*`
+  The Arion MCP gateway HTTP filter: its inline tools, dynamic servers,
+  OpenAPI sources and skills, and the same as TDS resources. `add_*`
   appends one item in call order; `gateway/2` takes whole lists. Durations
   are seconds; an omitted option leaves its field unset.
   """
@@ -43,6 +43,7 @@ defmodule Arion.ControlPlane.Helpers.McpGateway do
       tds: Keyword.get(opts, :tds),
       dynamic_mcp_servers: Keyword.get(opts, :dynamic_servers, []),
       open_api_tool_sources: Keyword.get(opts, :open_api_sources, []),
+      skills: Keyword.get(opts, :skills, []),
       upstream_timeout: duration(Keyword.get(opts, :upstream_timeout)),
       max_upstream_response_bytes: Keyword.get(opts, :max_upstream_response_bytes),
       mode: Keyword.get(opts, :mode, tools_mode())
@@ -67,11 +68,9 @@ defmodule Arion.ControlPlane.Helpers.McpGateway do
   def add_open_api_source(%Pb.McpGateway{} = gateway, %Pb.OpenApiToolSource{} = source),
     do: %{gateway | open_api_tool_sources: gateway.open_api_tool_sources ++ [source]}
 
-  @doc "Adds a toolkit to a `code_mode/1` mode value."
-  @spec add_toolkit({:code_mode, Pb.CodeMode.t()}, Pb.Toolkit.t()) ::
-          {:code_mode, Pb.CodeMode.t()}
-  def add_toolkit({:code_mode, code_mode}, %Pb.Toolkit{} = toolkit),
-    do: {:code_mode, %{code_mode | toolkits: code_mode.toolkits ++ [toolkit]}}
+  @spec add_skill(Pb.McpGateway.t(), Pb.Skill.t()) :: Pb.McpGateway.t()
+  def add_skill(%Pb.McpGateway{} = gateway, %Pb.Skill{} = skill),
+    do: %{gateway | skills: gateway.skills ++ [skill]}
 
   @doc "Conventional MCP tool discovery and invocation."
   def tools_mode, do: {:tools_mode, %Pb.ToolsMode{}}
@@ -80,8 +79,7 @@ defmodule Arion.ControlPlane.Helpers.McpGateway do
   def code_mode(opts \\ []) do
     code_mode = %Pb.CodeMode{
       execution_timeout: duration(Keyword.get(opts, :execution_timeout)),
-      engine_artifact_path: Keyword.get(opts, :engine_artifact_path),
-      toolkits: Keyword.get(opts, :toolkits, [])
+      engine_artifact_path: Keyword.get(opts, :engine_artifact_path)
     }
 
     {:code_mode, struct(code_mode, Keyword.take(opts, @code_mode_limits))}
@@ -188,25 +186,30 @@ defmodule Arion.ControlPlane.Helpers.McpGateway do
     }
   end
 
-  @doc "A curated, Code Mode-only tool list. Requires at least two tool references."
-  def toolkit(name, description, instructions, tools) do
-    %Pb.Toolkit{
+  @doc "An Agent Skill backed by a `SKILL.md` document (inline string or DataSource)."
+  def skill(name, skill_md, opts \\ []) do
+    %Pb.Skill{
       name: name,
-      description: description,
-      instructions: instructions,
-      tools: Enum.map(tools, &toolkit_tool_ref/1)
+      skill_md: data_source(skill_md),
+      tools: Enum.map(Keyword.get(opts, :tools, []), &skill_tool_ref/1),
+      files: Enum.map(Keyword.get(opts, :files, []), &skill_file/1),
+      rbac: Keyword.get(opts, :rbac)
     }
   end
 
-  def toolkit_tool_ref(%Pb.ToolkitToolRef{} = ref), do: ref
+  def skill_tool_ref(%Pb.SkillToolRef{} = ref), do: ref
 
-  def toolkit_tool_ref(%Pb.Tool{namespace: namespace, name: name}),
-    do: toolkit_tool_ref(namespace, name)
+  def skill_tool_ref(%Pb.Tool{namespace: namespace, name: name}),
+    do: skill_tool_ref(namespace, name)
 
-  def toolkit_tool_ref({namespace, name}), do: toolkit_tool_ref(namespace, name)
+  def skill_tool_ref({namespace, name}), do: skill_tool_ref(namespace, name)
 
-  def toolkit_tool_ref(namespace, name),
-    do: %Pb.ToolkitToolRef{namespace: namespace, name: name}
+  def skill_tool_ref(namespace, name),
+    do: %Pb.SkillToolRef{namespace: namespace, name: name}
+
+  def skill_file(%Pb.SkillFile{} = file), do: file
+  def skill_file({path, content}), do: skill_file(path, content)
+  def skill_file(path, content), do: %Pb.SkillFile{path: path, content: data_source(content)}
 
   def rbac(action, permissions) do
     %Pb.ToolRbac{action: action, permissions: permissions}
@@ -236,8 +239,8 @@ defmodule Arion.ControlPlane.Helpers.McpGateway do
   def dynamic_server_resource(server_name, config_name, %Pb.DynamicMcpServer{} = server),
     do: {resource_id(server_name, config_name, server.namespace), server}
 
-  def toolkit_resource(server_name, config_name, %Pb.Toolkit{} = toolkit),
-    do: {resource_id(server_name, config_name, toolkit.name), toolkit}
+  def skill_resource(server_name, config_name, %Pb.Skill{} = skill),
+    do: {resource_id(server_name, config_name, skill.name), skill}
 
   def open_api_source_resource(server_name, config_name, %Pb.OpenApiToolSource{} = source),
     do: {resource_id(server_name, config_name, source.namespace), source}
